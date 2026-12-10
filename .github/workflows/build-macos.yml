@@ -13,7 +13,7 @@ jobs:
 
     steps:
       - name: Download source code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           submodules: recursive
 
@@ -40,7 +40,7 @@ jobs:
           ditto -c -k --keepParent "$PLUGIN" ManikeGain-macOS-arm64.zip
 
       - name: Upload finished plugin
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: Manike-Gain-macOS
           path: ManikeGain-macOS-arm64.zip
