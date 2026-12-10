@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    background: #151a21;
+    color: #e4e9ef;
+    font-family: Arial, sans-serif;
+    user-select: none;
+}
+header {
+    padding: 20px 26px;
+    border-bottom: 1px solid #35404b;
+}
+.brand {
+    font-size: 10px;
+    letter-spacing: 4px;
+    color: #8996a7;
+}
+h1 {
+    font-size: 28px;
+    margin: 8px 0 0;
+    letter-spacing: 3px;
+}
+.controls {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding: 25px;
+}
+.control {
+    text-align: center;
+    width: 130px;
+}
+.label {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: #a9b3c0;
+}
+.knob {
+    width: 100px;
+    height: 100px;
+    margin: 16px auto;
+    border-radius: 50%;
+    background: linear-gradient(145deg,#46515e,#20262e);
+    border: 2px solid #596675;
+    box-shadow: 0 6px 15px #080b0e;
+    position: relative;
+}
+.knob:after {
+    content: '';
+    position: absolute;
+    width: 4px;
+    height: 22px;
+    background: #75debd;
+    border-radius: 2px;
+    top: 8px;
+    left: 46px;
+}
+.value {
+    background: #101419;
+    border-radius: 4px;
+    padding: 8px;
+    font-size: 14px;
+}
+.meters {
+    display: flex;
+    gap: 8px;
+}
+.meter {
+    width: 15px;
+    height: 145px;
+    background: #28333e;
+    border-radius: 3px;
+}
+footer {
+    border-top: 1px solid #35404b;
+    padding: 15px 26px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    letter-spacing: 1px;
+    color: #8996a7;
+}
+.status { color: #75debd; }
+</style>
+</head>
+<body>
+<header>
+    <div class="brand">MANIKE / AUDIO</div>
+    <h1>GAIN</h1>
+</header>
+<div class="controls">
+    <div class="control">
+        <div class="label">INPUT</div>
+        <div class="knob"></div>
+        <div class="value">0.0 dB</div>
+    </div>
+    <div class="control">
+        <div class="label">OUTPUT</div>
+        <div class="knob"></div>
+        <div class="value">0.0 dB</div>
+    </div>
+    <div class="meters">
+        <div class="meter"></div>
+        <div class="meter"></div>
+    </div>
+</div>
+<footer>
+    <span>MANIKE GAIN / V0.2</span>
+    <span class="status">WEBVIEW TEST</span>
+</footer>
+</body>
+</html>

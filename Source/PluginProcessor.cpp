@@ -1,3 +1,6 @@
+#include <juce_gui_extra/juce_gui_extra.h>
+#include <BinaryData.h>
+#include <cstring>
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <juce_dsp/juce_dsp.h>
 
@@ -132,101 +135,48 @@ private:
     juce::SmoothedValue<float> gain;
 };
 
-class ManikeGainEditor : public juce::AudioProcessorEditor,
-                         private juce::Timer
+
+class ManikeGainEditor : public juce::AudioProcessorEditor
 {
 public:
     explicit ManikeGainEditor(ManikeGainProcessor& p)
-        : AudioProcessorEditor(p), processor(p),
-          inputAttachment(p.state, "input", input),
-          outputAttachment(p.state, "output", output),
-          bypassAttachment(p.state, "bypass", bypass)
+        : AudioProcessorEditor(p),
+          browser(juce::WebBrowserComponent::Options{}
+              .withResourceProvider(
+                  [](const juce::String& url)
+                  -> std::optional<juce::WebBrowserComponent::Resource>
+                  {
+                      if (url == "/" || url == "/index.html")
+                      {
+                          std::vector<std::byte> data(
+                              BinaryData::index_htmlSize);
+
+                          std::memcpy(data.data(),
+                              BinaryData::index_html,
+                              BinaryData::index_htmlSize);
+
+                          return juce::WebBrowserComponent::Resource{
+                              std::move(data), "text/html"
+                          };
+                      }
+
+                      return std::nullopt;
+                  }))
     {
-        for (auto* slider : {&input, &output})
-        {
-            slider->setSliderStyle(
-                juce::Slider::RotaryHorizontalVerticalDrag);
-            slider->setTextBoxStyle(
-                juce::Slider::TextBoxBelow, false, 90, 24);
-            slider->setTextValueSuffix(" dB");
-            addAndMakeVisible(*slider);
-        }
+        addAndMakeVisible(browser);
+        setSize(500, 350);
 
-        bypass.setButtonText("Bypass");
-        addAndMakeVisible(bypass);
-
-        setSize(420, 280);
-        startTimerHz(30);
-    }
-
-    void paint(juce::Graphics& g) override
-    {
-        g.fillAll(juce::Colour(0xff151a21));
-
-        g.setColour(juce::Colours::white);
-        g.setFont(22.0f);
-        g.drawText("MANIKE GAIN", 20, 12, 380, 32,
-                   juce::Justification::centredLeft);
-
-        g.setFont(13.0f);
-        g.drawText("INPUT", 25, 55, 130, 20,
-                   juce::Justification::centred);
-        g.drawText("OUTPUT", 170, 55, 130, 20,
-                   juce::Justification::centred);
-
-        drawMeter(g, 335, leftDisplay);
-        drawMeter(g, 360, rightDisplay);
+        browser.goToURL(
+            juce::WebBrowserComponent::getResourceProviderRoot());
     }
 
     void resized() override
     {
-        input.setBounds(25, 75, 130, 145);
-        output.setBounds(170, 75, 130, 145);
-        bypass.setBounds(25, 235, 130, 25);
+        browser.setBounds(getLocalBounds());
     }
 
 private:
-    void timerCallback() override
-    {
-        leftDisplay = juce::jmax(
-            processor.leftPeak.load(), leftDisplay * 0.85f);
-
-        rightDisplay = juce::jmax(
-            processor.rightPeak.load(), rightDisplay * 0.85f);
-
-        repaint();
-    }
-
-    void drawMeter(juce::Graphics& g, int x, float peak)
-    {
-        const float db = juce::Decibels::gainToDecibels(peak);
-        const float level = juce::jlimit(
-            0.0f, 1.0f, (db + 60.0f) / 60.0f);
-
-        g.setColour(juce::Colour(0xff303943));
-        g.fillRoundedRectangle((float)x, 65.0f, 15.0f, 155.0f, 3.0f);
-
-        g.setColour(db >= 0.0f ? juce::Colours::red
-                              : juce::Colour(0xff55d6aa));
-
-        const float height = level * 155.0f;
-
-        g.fillRoundedRectangle(
-            (float)x, 220.0f - height, 15.0f, height, 3.0f);
-    }
-
-    ManikeGainProcessor& processor;
-    juce::Slider input, output;
-    juce::ToggleButton bypass;
-
-    juce::AudioProcessorValueTreeState::SliderAttachment
-        inputAttachment, outputAttachment;
-
-    juce::AudioProcessorValueTreeState::ButtonAttachment
-        bypassAttachment;
-
-    float leftDisplay = 0.0f;
-    float rightDisplay = 0.0f;
+    juce::WebBrowserComponent browser;
 };
 
 juce::AudioProcessorEditor* ManikeGainProcessor::createEditor()

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(ManikeGain VERSION 0.1.0)
+project(ManikeGain VERSION 0.2.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -13,6 +13,7 @@ juce_add_plugin(ManikeGain
     PLUGIN_MANUFACTURER_CODE Mnik
     PLUGIN_CODE Mgai
     FORMATS VST3
+    NEEDS_WEB_BROWSER TRUE
     PRODUCT_NAME "Manike Gain"
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE
@@ -25,7 +26,7 @@ target_sources(ManikeGain PRIVATE
 )
 
 target_compile_definitions(ManikeGain PUBLIC
-    JUCE_WEB_BROWSER=0
+    JUCE_WEB_BROWSER=1
     JUCE_USE_CURL=0
     JUCE_VST3_CAN_REPLACE_VST2=0
 )
@@ -35,4 +36,13 @@ target_link_libraries(ManikeGain PRIVATE
     juce::juce_dsp
     PUBLIC
     juce::juce_recommended_config_flags
+)
+
+juce_add_binary_data(ManikeWebAssets
+    SOURCES WebUI/index.html
+)
+
+target_link_libraries(ManikeGain PRIVATE
+    ManikeWebAssets
+    juce::juce_gui_extra
 )
