@@ -1,0 +1,47 @@
+name: Build Manike Gain macOS
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-macos:
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    steps:
+      - name: Download source code
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Configure CMake
+        run: |
+          cmake -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
+
+      - name: Compile VST3
+        run: |
+          cmake --build build \
+            --config Release \
+            --target ManikeGain_VST3 \
+            --parallel 2
+
+      - name: Package plugin
+        run: |
+          PLUGIN=$(find build -type d -name "Manike Gain.vst3" -print -quit)
+          test -n "$PLUGIN"
+          codesign --force --sign - "$PLUGIN"
+          codesign --verify --deep --strict "$PLUGIN"
+          ditto -c -k --keepParent "$PLUGIN" ManikeGain-macOS-arm64.zip
+
+      - name: Upload finished plugin
+        uses: actions/upload-artifact@v4
+        with:
+          name: Manike-Gain-macOS
+          path: ManikeGain-macOS-arm64.zip
+          retention-days: 7
