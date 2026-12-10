@@ -136,38 +136,58 @@ private:
 };
 
 
-class ManikeGainEditor : public juce::AudioProcessorEditor
+
+class ManikeGainEditor : public juce::AudioProcessorEditor,
+                         private juce::Timer
 {
 public:
     explicit ManikeGainEditor(ManikeGainProcessor& p)
         : AudioProcessorEditor(p),
+          processor(p),
           browser(juce::WebBrowserComponent::Options{}
+              .withNativeIntegrationEnabled()
+              .withOptionsFrom(inputRelay)
+              .withOptionsFrom(outputRelay)
+              .withOptionsFrom(bypassRelay)
               .withResourceProvider(
                   [](const juce::String& url)
                   -> std::optional<juce::WebBrowserComponent::Resource>
                   {
                       if (url == "/" || url == "/index.html")
-                      {
-                          std::vector<std::byte> data(
-                              BinaryData::index_htmlSize);
+                          return resource(BinaryData::index_html,
+                              BinaryData::index_htmlSize, "text/html");
 
-                          std::memcpy(data.data(),
-                              BinaryData::index_html,
-                              BinaryData::index_htmlSize);
+                      if (url == "/controls.js")
+                          return resource(BinaryData::controls_js,
+                              BinaryData::controls_jsSize, "text/javascript");
 
-                          return juce::WebBrowserComponent::Resource{
-                              std::move(data), "text/html"
-                          };
-                      }
+                      if (url == "/index.js")
+                          return resource(BinaryData::index_js,
+                              BinaryData::index_jsSize, "text/javascript");
+
+                      if (url == "/check_native_interop.js")
+                          return resource(BinaryData::check_native_interop_js,
+                              BinaryData::check_native_interop_jsSize,
+                              "text/javascript");
 
                       return std::nullopt;
-                  }))
+                  })),
+          inputAttachment(*p.state.getParameter("input"), inputRelay),
+          outputAttachment(*p.state.getParameter("output"), outputRelay),
+          bypassAttachment(*p.state.getParameter("bypass"), bypassRelay)
     {
         addAndMakeVisible(browser);
         setSize(500, 350);
 
         browser.goToURL(
             juce::WebBrowserComponent::getResourceProviderRoot());
+
+        startTimerHz(30);
+    }
+
+    ~ManikeGainEditor() override
+    {
+        stopTimer();
     }
 
     void resized() override
@@ -176,7 +196,40 @@ public:
     }
 
 private:
+    static juce::WebBrowserComponent::Resource resource(
+        const char* source, int size, const juce::String& mime)
+    {
+        std::vector<std::byte> data(static_cast<size_t>(size));
+        std::memcpy(data.data(), source, static_cast<size_t>(size));
+
+        return { std::move(data), mime };
+    }
+
+    void timerCallback() override
+    {
+        auto* levels = new juce::DynamicObject();
+
+        levels->setProperty("left",
+            processor.leftPeak.load());
+
+        levels->setProperty("right",
+            processor.rightPeak.load());
+
+        browser.emitEventIfBrowserIsVisible(
+            "meterData", juce::var(levels));
+    }
+
+    ManikeGainProcessor& processor;
+
+    juce::WebSliderRelay inputRelay { "input" };
+    juce::WebSliderRelay outputRelay { "output" };
+    juce::WebToggleButtonRelay bypassRelay { "bypass" };
+
     juce::WebBrowserComponent browser;
+
+    juce::WebSliderParameterAttachment inputAttachment;
+    juce::WebSliderParameterAttachment outputAttachment;
+    juce::WebToggleButtonParameterAttachment bypassAttachment;
 };
 
 juce::AudioProcessorEditor* ManikeGainProcessor::createEditor()

@@ -105,6 +105,60 @@ header, footer {
     min-height: 0;
     padding: 10px 25px;
 }
+
+html, body {
+    overflow: hidden;
+}
+.knob {
+    cursor: ns-resize;
+    touch-action: none;
+}
+.knob:after {
+    transform: rotate(var(--angle, 0deg));
+    transform-origin: 50% 40px;
+    pointer-events: none;
+}
+.knob:hover {
+    border-color: #75debd;
+}
+.knob:focus-visible {
+    outline: 2px solid #75debd;
+    outline-offset: 4px;
+}
+.meter {
+    position: relative;
+    overflow: hidden;
+}
+.meter-fill {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+        to top, #389b78 0%, #75debd 78%, #e5bc65 92%, #ef6262 100%
+    );
+    transform: scaleY(0);
+    transform-origin: bottom;
+}
+#bypass {
+    border: 1px solid #3b6155;
+    background: #20352e;
+    color: #75debd;
+    padding: 6px 12px;
+    border-radius: 4px;
+    font-size: 10px;
+    letter-spacing: 1px;
+    cursor: pointer;
+}
+#bypass.off {
+    color: #e5bc65;
+    background: #40372a;
+    border-color: #655139;
+}
+footer {
+    align-items: center;
+    padding: 10px 26px;
+}
 </style>
 </head>
 <body>
@@ -115,22 +169,29 @@ header, footer {
 <div class="controls">
     <div class="control">
         <div class="label">INPUT</div>
-        <div class="knob"></div>
-        <div class="value">0.0 dB</div>
+        <div class="knob" id="input-knob"
+             role="slider" tabindex="0"
+             aria-label="INPUT gain"
+             aria-valuemin="-60" aria-valuemax="12"></div>
+        <div class="value" id="input-value">0.0 dB</div>
     </div>
     <div class="control">
         <div class="label">OUTPUT</div>
-        <div class="knob"></div>
-        <div class="value">0.0 dB</div>
+        <div class="knob" id="output-knob"
+             role="slider" tabindex="0"
+             aria-label="OUTPUT gain"
+             aria-valuemin="-60" aria-valuemax="12"></div>
+        <div class="value" id="output-value">0.0 dB</div>
     </div>
     <div class="meters">
-        <div class="meter"></div>
-        <div class="meter"></div>
+        <div class="meter"><div class="meter-fill" id="left-meter"></div></div>
+       <div class="meter"><div class="meter-fill" id="right-meter"></div></div>
     </div>
 </div>
 <footer>
-    <span>MANIKE GAIN / V0.2</span>
-    <span class="status">WEBVIEW TEST</span>
+    <span>MANIKE GAIN / V0.3</span>
+    <button id="bypass" class="status">ACTIVE</button>
 </footer>
+<script type="module" src="./controls.js"></script>
 </body>
 </html>
