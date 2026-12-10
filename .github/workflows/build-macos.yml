@@ -11,16 +11,35 @@ jobs:
     runs-on: macos-15-intel
     timeout-minutes: 30
 
+    env:
+      CCACHE_DIR: ~/.ccache-manike
+
     steps:
       - name: Download source code
         uses: actions/checkout@v5
         with:
           submodules: recursive
 
+      - name: Install compiler cache
+        run: |
+          if ! command -v ccache >/dev/null; then
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install ccache
+          fi
+          ccache --max-size=500M
+          ccache --zero-stats
+
+      - name: Restore compiler cache
+        uses: actions/cache@v5
+        with:
+          path: ~/.ccache-manike
+          key: manike-macos-arm64-${{ github.sha }}
+          restore-keys: |
+            manike-macos-arm64-
+
       - name: Configure CMake
         run: |
           cmake -B build \
-            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
 
@@ -30,6 +49,9 @@ jobs:
             --config Release \
             --target ManikeGain_VST3 \
             --parallel 2
+
+      - name: Compiler cache statistics
+        run: ccache --show-stats
 
       - name: Package plugin
         run: |
